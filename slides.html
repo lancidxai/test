@@ -56,6 +56,12 @@
   .slide.prev {
     opacity: 0; transform: translateX(-60px);
   }
+  .slide.from-left {
+    opacity: 0 !important;
+    transform: translateX(-60px) !important;
+    transition: none !important;
+    pointer-events: none !important;
+  }
 
   /* ── CONTROLS ── */
   .controls {
@@ -865,24 +871,21 @@ function goTo(idx) {
     outgoing.classList.add('prev');
     outgoing.classList.remove('active');
     incoming.classList.add('active');
-    setTimeout(() => {
-      outgoing.classList.remove('prev');
-      isAnimating = false;
-    }, 600);
   } else {
-    // 뒤로: 이전 슬라이드는 오른쪽으로 퇴장, 새 슬라이드는 왼쪽에서 진입
+    // 뒤로: outgoing은 오른쪽으로 퇴장, incoming은 왼쪽에서 진입
+    // from-left로 초기 위치 고정 → getBoundingClientRect()로 reflow 강제 →
+    // 클래스 교체만으로 CSS transition 발동 (인라인 스타일 cleanup 없어 깜빡임 없음)
     outgoing.classList.remove('active');
-    const ease = 'cubic-bezier(0.25,0.46,0.45,0.94)';
-    incoming.style.cssText = 'transition:none;transform:translateX(-60px);opacity:0;pointer-events:none;';
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      incoming.style.cssText = `transition:opacity .5s ${ease},transform .5s ${ease};transform:translateX(0);opacity:1;pointer-events:all;`;
-      setTimeout(() => {
-        incoming.classList.add('active');
-        incoming.style.cssText = '';
-        isAnimating = false;
-      }, 520);
-    }));
+    incoming.classList.add('from-left');
+    incoming.getBoundingClientRect(); // -60px 상태를 렌더러에 커밋
+    incoming.classList.remove('from-left');
+    incoming.classList.add('active'); // CSS transition: -60px → 0
   }
+
+  setTimeout(() => {
+    outgoing.classList.remove('prev');
+    isAnimating = false;
+  }, 600);
 
   updateDots();
   onSlideEnter(current);
